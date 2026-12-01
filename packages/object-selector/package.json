@@ -63,6 +63,9 @@
     "debug": "^4.3.4",
     "diff": "^8.0.4",
     "@grpc/grpc-js": "^1.14.5",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "test-exclude": {
+      "glob": "^14.0.6"
+    }
   }
 }
