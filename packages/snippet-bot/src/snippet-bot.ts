@@ -133,10 +133,9 @@ async function fullScan(
   try {
     await downloadFile(url, file);
     logger.info(`Downloaded to ${file}`);
-    tar.x({
+    tar.extractSync({
       file: file,
       cwd: tmpDir.name,
-      sync: true,
     });
     let archiveDir!: string;
     for (const f of await pfs.readdir(tmpDir.name)) {
