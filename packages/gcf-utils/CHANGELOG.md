@@ -87,6 +87,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 
 
+## [17.2.4](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.3...gcf-utils-v17.2.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update cross-spawn, websocket-driver, and fast-xml-parser ([#6438](https://github.com/googleapis/repo-automation-bots/issues/6438)) ([ae590e9](https://github.com/googleapis/repo-automation-bots/commit/ae590e94c3cf218d1aa5900b434262db5aaf0fd6))
+* **deps:** update minimatch to 11.0.10 and glob to 14.0.7 ([#6434](https://github.com/googleapis/repo-automation-bots/issues/6434)) ([d63d7ad](https://github.com/googleapis/repo-automation-bots/commit/d63d7ad2493232d420a3fd0df7554d20a5c04d97))
+
 ## [17.2.3](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.2...gcf-utils-v17.2.3) (2026-11-17)
 
 
