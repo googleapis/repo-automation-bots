@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.2.3](https://github.com/googleapis/repo-automation-bots/compare/datastore-lock-v7.2.2...datastore-lock-v7.2.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update cross-spawn, websocket-driver, and fast-xml-parser ([#6438](https://github.com/googleapis/repo-automation-bots/issues/6438)) ([ae590e9](https://github.com/googleapis/repo-automation-bots/commit/ae590e94c3cf218d1aa5900b434262db5aaf0fd6))
+* **deps:** update minimatch to 11.0.10 and glob to 14.0.7 ([#6434](https://github.com/googleapis/repo-automation-bots/issues/6434)) ([d63d7ad](https://github.com/googleapis/repo-automation-bots/commit/d63d7ad2493232d420a3fd0df7554d20a5c04d97))
+
 ## [7.2.2](https://github.com/googleapis/repo-automation-bots/compare/datastore-lock-v7.2.1...datastore-lock-v7.2.2) (2026-11-17)
 
 
