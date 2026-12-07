@@ -1,6 +1,6 @@
 {
   "name": "gcf-utils",
-  "version": "17.2.3",
+  "version": "17.2.4",
   "description": "An extension for running Probot in Google Cloud Functions",
   "scripts": {
     "compile": "tsc -p .",
