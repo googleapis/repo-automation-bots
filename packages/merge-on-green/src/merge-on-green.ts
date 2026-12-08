@@ -273,7 +273,7 @@ handler.checkIfPRIsInvalid = async function checkIfPRIsInvalid(
 };
 
 /**
- * Checks if a branch with a PR has branch protection, if not, comments on PR
+ * Checks if a branch with a PR has branch protection or ruleset required checks, if not, comments on PR
  * @param owner type string
  * @param repo type string
  * @param prNumber type number
@@ -287,36 +287,68 @@ handler.checkForBranchProtection = async function checkForBranchProtection(
   github: Octokit,
   logger: GCFLogger
 ): Promise<string[] | undefined> {
-  let branchProtection: string[] | undefined;
   // Check to see if branch protection exists
   const branch = baseBranch
     ? baseBranch
     : (await github.pulls.get({owner, repo, pull_number: prNumber})).data.base
         .ref;
   try {
-    branchProtection = (
-      await github.repos.getBranchProtection({
-        owner,
-        repo,
-        branch,
-      })
-    ).data.required_status_checks?.contexts;
+    const requiredChecks = new Set<string>();
+    try {
+      const protection = (
+        await github.repos.getBranchProtection({
+          owner,
+          repo,
+          branch,
+        })
+      ).data;
+      for (const context of protection.required_status_checks?.contexts ?? []) {
+        if (context) {
+          requiredChecks.add(context);
+        }
+      }
+    } catch (e) {
+      if ((e as RequestError | undefined)?.status !== 404) {
+        throw e;
+      }
+    }
+
+    const rules = await github.paginate(github.repos.getBranchRules, {
+      owner,
+      repo,
+      branch,
+    });
+    for (const rule of rules) {
+      if (rule.type === 'required_status_checks') {
+        for (const check of rule.parameters?.required_status_checks ?? []) {
+          if (check.context) {
+            requiredChecks.add(check.context);
+          }
+        }
+      }
+    }
+
+    const branchProtection = Array.from(requiredChecks);
     logger.info(
       `checking branch protection for ${owner}/${repo}: ${branchProtection}`
     );
+    if (branchProtection.length > 0) {
+      return branchProtection;
+    }
     // if branch protection doesn't exist, leave a comment on the PR;
   } catch (e) {
     const err = e as Error;
     err.message = `Error in getting branch protection\n\n${err.message}`;
-    await github.issues.createComment({
-      owner,
-      repo,
-      issue_number: prNumber,
-      body: `Your PR doesn't have any required checks. Please add required checks to your ${branch} branch and then re-add the label. Learn more about enabling these checks here: https://help.github.com/en/github/administering-a-repository/enabling-required-status-checks.`,
-    });
     logger.error(err);
   }
-  return branchProtection;
+
+  await github.issues.createComment({
+    owner,
+    repo,
+    issue_number: prNumber,
+    body: `Your PR doesn't have any required checks. Please add required checks to your ${branch} branch and then re-add the label. Learn more about enabling these checks here: https://help.github.com/en/github/administering-a-repository/enabling-required-status-checks.`,
+  });
+  return undefined;
 };
 
 /**
