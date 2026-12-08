@@ -50,15 +50,30 @@ const fixturesPath = resolve(__dirname, '../../test/Fixtures');
 function getBranchProtection(
   branch: string,
   status: number,
-  requiredStatusChecks: string[]
+  requiredStatusChecks: string[] = []
 ) {
   return nock('https://api.github.com')
     .get(`/repos/testOwner/testRepo/branches/${branch}/protection`)
-    .reply(status, {
-      required_status_checks: {
-        contexts: requiredStatusChecks,
-      },
-    });
+    .reply(
+      status,
+      status === 404
+        ? {message: 'Branch not protected'}
+        : {
+            required_status_checks: {
+              contexts: requiredStatusChecks,
+            },
+          }
+    );
+}
+
+function getBranchRules(
+  branch: string,
+  status: number,
+  body: Array<Record<string, unknown>> | Record<string, unknown> = []
+) {
+  return nock('https://api.github.com')
+    .get(`/repos/testOwner/testRepo/rules/branches/${branch}`)
+    .reply(status, body);
 }
 
 function getPRCleanUp(state: string, merged: boolean) {
@@ -145,12 +160,10 @@ describe('merge-on-green wrapper logic', () => {
       sandbox.replace(handler, 'allowlist', ['testOwner']);
     });
 
-    it('does not add a PR if no branch protection', async () => {
-      loggerStub.restore();
-
+    it('does not add a PR if no classic protection or ruleset checks exist', async () => {
       const scopes = [
-        // we're purposefully calling an error here
-        getBranchProtection('main', 400, []),
+        getBranchProtection('main', 404),
+        getBranchRules('main', 200, []),
         commentOnPR(),
       ];
       // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -168,18 +181,13 @@ describe('merge-on-green wrapper logic', () => {
       scopes.forEach(s => s.done());
     });
 
-    it('adds a PR if branch protection when PR labeled', async () => {
-      const addPRStub = sandbox.stub(handler, 'addPR').callsFake(async () => {
-        await handler.checkForBranchProtection(
-          'testOwner',
-          'testRepo',
-          1,
-          'main',
-          testingOctokitInstance,
-          logger
-        );
-      });
-      const scopes = [getBranchProtection('main', 200, ['Special Check'])];
+    it('does not add a PR if classic protection has empty contexts and ruleset list is empty', async () => {
+      const checkSpy = sandbox.spy(handler, 'checkForBranchProtection');
+      const scopes = [
+        getBranchProtection('main', 200, []),
+        getBranchRules('main', 200, []),
+        commentOnPR(),
+      ];
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const payload = require(resolve(
         fixturesPath,
@@ -193,12 +201,200 @@ describe('merge-on-green wrapper logic', () => {
       });
 
       scopes.forEach(s => s.done());
+      sinon.assert.notCalled(loggerStub);
+      assert.strictEqual(await checkSpy.firstCall.returnValue, undefined);
+    });
+
+    it('does not add a PR if classic protection is 404 and ruleset has no required_status_checks', async () => {
+      const scopes = [
+        getBranchProtection('main', 404),
+        getBranchRules('main', 200, [
+          {
+            type: 'workflows',
+            parameters: {
+              workflows: [
+                {
+                  path: '.github/workflows/ci.yml',
+                  repository_id: 1,
+                },
+              ],
+            },
+          },
+          {
+            type: 'pull_request',
+            parameters: {
+              required_approving_review_count: 1,
+            },
+          },
+        ]),
+        commentOnPR(),
+      ];
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const payload = require(resolve(
+        fixturesPath,
+        'events',
+        'pull_request_labeled'
+      ));
+      await probot.receive({
+        name: 'pull_request',
+        payload,
+        id: 'abc123',
+      });
+
+      scopes.forEach(s => s.done());
+    });
+
+    it('adds a PR if classic branch protection only when PR labeled', async () => {
+      let branchProtection: string[] | undefined;
+      const addPRStub = sandbox.stub(handler, 'addPR').callsFake(async () => {
+        branchProtection = await handler.checkForBranchProtection(
+          'testOwner',
+          'testRepo',
+          1,
+          'main',
+          testingOctokitInstance,
+          logger
+        );
+      });
+      const scopes = [
+        getBranchProtection('main', 200, ['Special Check']),
+        getBranchRules('main', 200, []),
+      ];
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const payload = require(resolve(
+        fixturesPath,
+        'events',
+        'pull_request_labeled'
+      ));
+      await probot.receive({
+        name: 'pull_request',
+        payload,
+        id: 'abc123',
+      });
+
+      scopes.forEach(s => s.done());
+      assert.deepStrictEqual(branchProtection, ['Special Check']);
+      addPRStub.restore();
+    });
+
+    it('adds a PR if rulesets define required status checks and classic protection is 404', async () => {
+      let branchProtection: string[] | undefined;
+      const addPRStub = sandbox.stub(handler, 'addPR').callsFake(async () => {
+        branchProtection = await handler.checkForBranchProtection(
+          'testOwner',
+          'testRepo',
+          1,
+          'main',
+          testingOctokitInstance,
+          logger
+        );
+      });
+      const scopes = [
+        getBranchProtection('main', 404),
+        nock('https://api.github.com')
+          .get('/repos/testOwner/testRepo/rules/branches/main')
+          .reply(
+            200,
+            [
+              {
+                type: 'pull_request',
+                parameters: {
+                  required_approving_review_count: 1,
+                },
+              },
+              {
+                type: 'required_status_checks',
+                parameters: {
+                  required_status_checks: [{context: 'Ruleset Check 1'}],
+                },
+              },
+            ],
+            {
+              Link: '<https://api.github.com/repos/testOwner/testRepo/rules/branches/main?page=2>; rel="next"',
+            }
+          ),
+        nock('https://api.github.com')
+          .get('/repos/testOwner/testRepo/rules/branches/main?page=2')
+          .reply(200, [
+            {
+              type: 'required_status_checks',
+              parameters: {
+                required_status_checks: [{context: 'Ruleset Check 2'}],
+              },
+            },
+          ]),
+      ];
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const payload = require(resolve(
+        fixturesPath,
+        'events',
+        'pull_request_labeled'
+      ));
+      await probot.receive({
+        name: 'pull_request',
+        payload,
+        id: 'abc123',
+      });
+
+      scopes.forEach(s => s.done());
+      assert.deepStrictEqual(branchProtection, [
+        'Ruleset Check 1',
+        'Ruleset Check 2',
+      ]);
+      addPRStub.restore();
+    });
+
+    it('deduplicates required status checks from classic protection and rulesets', async () => {
+      let branchProtection: string[] | undefined;
+      const addPRStub = sandbox.stub(handler, 'addPR').callsFake(async () => {
+        branchProtection = await handler.checkForBranchProtection(
+          'testOwner',
+          'testRepo',
+          1,
+          'main',
+          testingOctokitInstance,
+          logger
+        );
+      });
+      const scopes = [
+        getBranchProtection('main', 200, ['Shared Check', 'Classic Check']),
+        getBranchRules('main', 200, [
+          {
+            type: 'required_status_checks',
+            parameters: {
+              required_status_checks: [
+                {context: 'Shared Check'},
+                {context: 'Ruleset Check'},
+              ],
+            },
+          },
+        ]),
+      ];
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const payload = require(resolve(
+        fixturesPath,
+        'events',
+        'pull_request_labeled'
+      ));
+      await probot.receive({
+        name: 'pull_request',
+        payload,
+        id: 'abc123',
+      });
+
+      scopes.forEach(s => s.done());
+      assert.deepStrictEqual(branchProtection, [
+        'Shared Check',
+        'Classic Check',
+        'Ruleset Check',
+      ]);
       addPRStub.restore();
     });
 
     //This function is supposed to respond with an error
     it('does not add a PR if branch protection errors and comments on PR when PR labeled', async () => {
       loggerStub.restore();
+      const errorSpy = sandbox.spy(logger, 'error');
 
       const scopes = [getBranchProtection('main', 400, []), commentOnPR()];
       // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -215,6 +411,33 @@ describe('merge-on-green wrapper logic', () => {
       });
 
       scopes.forEach(s => s.done());
+      sinon.assert.calledOnce(errorSpy);
+    });
+
+    it('does not add a PR if branch rules error and comments on PR when PR labeled', async () => {
+      loggerStub.restore();
+      const errorSpy = sandbox.spy(logger, 'error');
+
+      const scopes = [
+        getBranchProtection('main', 404),
+        getBranchRules('main', 500, {message: 'Internal Server Error'}),
+        commentOnPR(),
+      ];
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const payload = require(resolve(
+        fixturesPath,
+        'events',
+        'pull_request_labeled'
+      ));
+
+      await probot.receive({
+        name: 'pull_request',
+        payload,
+        id: 'abc123',
+      });
+
+      scopes.forEach(s => s.done());
+      sinon.assert.calledOnce(errorSpy);
     });
   });
   suite('stubbing all GCP functions', () => {
