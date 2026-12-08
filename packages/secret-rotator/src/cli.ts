@@ -18,12 +18,21 @@ import {SecretRotator} from './secret-rotator';
 import {iam, auth as authlibv7} from '@googleapis/iam';
 import * as authlibv8 from 'google-auth-library';
 import {SecretManagerServiceClient} from '@google-cloud/secret-manager';
+import {Storage} from '@google-cloud/storage';
 
 interface RotateSecretArgs {
   'secret-name': string;
   'secret-project-id': string;
   'service-account-email': string;
   'service-account-project-id': string;
+}
+
+interface RotateGcsArgs {
+  'bucket-name': string;
+  'object-name': string;
+  'service-account-email': string;
+  'service-account-project-id': string;
+  'cache-control': string;
 }
 
 const rotateSecretCommand: yargs.CommandModule<{}, RotateSecretArgs> = {
@@ -78,8 +87,65 @@ const rotateSecretCommand: yargs.CommandModule<{}, RotateSecretArgs> = {
   },
 };
 
+const rotateGcsCommand: yargs.CommandModule<{}, RotateGcsArgs> = {
+  command: 'rotate-gcs',
+  describe: 'Rotate a service account key stored in Google Cloud Storage',
+  builder(yargs) {
+    return yargs
+      .option('bucket-name', {
+        describe: 'The GCS bucket name that contains the key object',
+        demand: true,
+        type: 'string',
+      })
+      .option('object-name', {
+        describe: 'The GCS object path for the key file',
+        demand: true,
+        type: 'string',
+      })
+      .option('service-account-email', {
+        describe: 'The service account email address',
+        demand: true,
+        type: 'string',
+      })
+      .option('service-account-project-id', {
+        describe: 'The project ID that contains the service account',
+        demand: true,
+        type: 'string',
+      })
+      .option('cache-control', {
+        describe: 'Cache-Control metadata for the uploaded GCS object',
+        default: 'no-cache',
+        type: 'string',
+      });
+  },
+  async handler(argv) {
+    const authv7 = new authlibv7.GoogleAuth({
+      scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+    });
+    const iamClient = await iam({
+      version: 'v1',
+      auth: authv7,
+    });
+    const storageClient = new Storage();
+
+    const secretRotator = new SecretRotator(
+      iamClient,
+      undefined,
+      storageClient
+    );
+    await secretRotator.rotateGcsSecret(
+      argv['service-account-project-id'],
+      argv['service-account-email'],
+      argv['bucket-name'],
+      argv['object-name'],
+      argv['cache-control']
+    );
+  },
+};
+
 export const parser = yargs
   .command(rotateSecretCommand)
+  .command(rotateGcsCommand)
   .demandCommand(1)
   .strict(true)
   .scriptName('secret-rotator');

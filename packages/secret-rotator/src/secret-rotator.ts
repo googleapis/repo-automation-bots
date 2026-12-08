@@ -14,18 +14,22 @@
 
 import {iam_v1} from '@googleapis/iam';
 import {SecretManagerServiceClient} from '@google-cloud/secret-manager';
+import {Storage} from '@google-cloud/storage';
 import {logger} from 'gcf-utils';
 
 export class SecretRotator {
   iamClient: iam_v1.Iam;
-  secretManagerClient: SecretManagerServiceClient;
+  secretManagerClient?: SecretManagerServiceClient;
+  storageClient?: Storage;
 
   constructor(
     iamClient: iam_v1.Iam,
-    secretManagerClient: SecretManagerServiceClient
+    secretManagerClient?: SecretManagerServiceClient,
+    storageClient?: Storage
   ) {
     this.iamClient = iamClient;
     this.secretManagerClient = secretManagerClient;
+    this.storageClient = storageClient;
   }
 
   public async createServiceAccountKey(
@@ -88,12 +92,31 @@ export class SecretRotator {
     return version.name;
   }
 
+  public async uploadToGcs(
+    storageClient: Storage,
+    bucketName: string,
+    objectName: string,
+    data: Buffer,
+    cacheControl = 'no-cache'
+  ) {
+    await storageClient.bucket(bucketName).file(objectName).save(data, {
+      contentType: 'application/json',
+      metadata: {
+        cacheControl,
+      },
+    });
+    return `gs://${bucketName}/${objectName}`;
+  }
+
   public async rotateSecret(
     serviceAccountProjectId: string,
     serviceAccountEmail: string,
     secretManagerProjectId: string,
     secretName: string
   ) {
+    if (!this.secretManagerClient) {
+      throw new Error('Secret Manager client is not configured');
+    }
     logger.info(
       `creating new key for service account: ${serviceAccountEmail} (${serviceAccountProjectId})`
     );
@@ -118,5 +141,42 @@ export class SecretRotator {
       serviceAccountKey
     );
     logger.info(`updated secret: ${version}`);
+  }
+
+  public async rotateGcsSecret(
+    serviceAccountProjectId: string,
+    serviceAccountEmail: string,
+    bucketName: string,
+    objectName: string,
+    cacheControl = 'no-cache'
+  ) {
+    if (!this.storageClient) {
+      throw new Error('Storage client is not configured');
+    }
+    logger.info(
+      `creating new key for service account: ${serviceAccountEmail} (${serviceAccountProjectId})`
+    );
+
+    await this.deleteExpiredServiceAccountKeys(
+      this.iamClient,
+      serviceAccountProjectId,
+      serviceAccountEmail
+    );
+
+    const serviceAccountKey = await this.createServiceAccountKey(
+      this.iamClient,
+      serviceAccountProjectId,
+      serviceAccountEmail
+    );
+    logger.info(`updating GCS object: gs://${bucketName}/${objectName}`);
+
+    const uri = await this.uploadToGcs(
+      this.storageClient,
+      bucketName,
+      objectName,
+      serviceAccountKey,
+      cacheControl
+    );
+    logger.info(`updated GCS object: ${uri}`);
   }
 }

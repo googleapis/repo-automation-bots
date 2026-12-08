@@ -17,6 +17,7 @@ import sinon, {SinonStubbedInstance} from 'sinon';
 import {describe, it} from 'mocha';
 import {iam_v1} from '@googleapis/iam';
 import {SecretManagerServiceClient} from '@google-cloud/secret-manager';
+import {Storage} from '@google-cloud/storage';
 import assert from 'assert';
 
 const secretManagerClientStub = sinon.createStubInstance(
@@ -196,5 +197,117 @@ describe('behavior of helper functions', async () => {
         'test-service-account-email'
       );
     });
+  });
+
+  it('should upload key bytes to GCS with cacheControl metadata', async () => {
+    const saveStub = sinon.stub().resolves();
+    const fileStub = sinon.stub().returns({save: saveStub});
+    const bucketStub = sinon.stub().returns({file: fileStub});
+    const storageStub = {bucket: bucketStub} as unknown as Storage;
+
+    const helper = new SecretRotator(
+      iamClientStubCreate,
+      undefined,
+      storageStub
+    );
+    const data = Buffer.from('testResult', 'base64');
+
+    const uri = await helper.uploadToGcs(
+      storageStub,
+      'test-bucket',
+      'trampoline/key.json',
+      data
+    );
+
+    assert.strictEqual(uri, 'gs://test-bucket/trampoline/key.json');
+    assert.ok(bucketStub.calledOnceWithExactly('test-bucket'));
+    assert.ok(fileStub.calledOnceWithExactly('trampoline/key.json'));
+    assert.ok(
+      saveStub.calledOnceWithExactly(data, {
+        contentType: 'application/json',
+        metadata: {
+          cacheControl: 'no-cache',
+        },
+      })
+    );
+  });
+
+  it('should rotate a key into GCS and delete expired keys', async () => {
+    const deleteStub = sinon.stub().resolves();
+    const iamStub = {
+      projects: {
+        serviceAccounts: {
+          keys: {
+            list: sinon.stub().resolves({
+              data: {
+                keys: [
+                  {
+                    name: 'active-key',
+                    validBeforeTime: '3000-05-24T17:53:22Z',
+                  },
+                  {
+                    name: 'expired-key',
+                    validBeforeTime: '2021-05-24T17:53:22Z',
+                  },
+                ],
+              },
+            }),
+            delete: deleteStub,
+            create: sinon.stub().resolves({
+              data: {
+                privateKeyData: Buffer.from(
+                  '{"type":"service_account"}'
+                ).toString('base64'),
+              },
+            }),
+          },
+        },
+      },
+    } as unknown as iam_v1.Iam;
+
+    const saveStub = sinon.stub().resolves();
+    const storageStub = {
+      bucket: sinon.stub().returns({
+        file: sinon.stub().returns({save: saveStub}),
+      }),
+    } as unknown as Storage;
+
+    const helper = new SecretRotator(iamStub, undefined, storageStub);
+    await helper.rotateGcsSecret(
+      'test-project',
+      'test-sa@test-project.iam.gserviceaccount.com',
+      'test-bucket',
+      'trampoline/key.json',
+      'no-cache'
+    );
+
+    assert.ok(deleteStub.calledOnceWithExactly({name: 'expired-key'}));
+    assert.ok(
+      saveStub.calledOnceWithExactly(
+        Buffer.from('{"type":"service_account"}'),
+        {
+          contentType: 'application/json',
+          metadata: {
+            cacheControl: 'no-cache',
+          },
+        }
+      )
+    );
+  });
+
+  it('should throw if rotateGcsSecret is called without a storage client', async () => {
+    const helper = new SecretRotator(
+      iamClientStubCreate,
+      secretManagerClientStub
+    );
+
+    await assert.rejects(async () => {
+      await helper.rotateGcsSecret(
+        'test-project',
+        'test-sa@test-project.iam.gserviceaccount.com',
+        'test-bucket',
+        'trampoline/key.json'
+      );
+    }, /Storage client is not configured/);
   });
 });
