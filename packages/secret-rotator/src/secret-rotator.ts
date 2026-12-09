@@ -92,6 +92,12 @@ export class SecretRotator {
     return version.name;
   }
 
+  /**
+   * Uploads a rotated service account JSON key to a GCS object.
+   * Intended for legacy CI jobs that read an exported key file from GCS while
+   * migrating to keyless authentication. Sets Cache-Control (defaulting to
+   * "no-cache") so consumers pick up the rotated key immediately.
+   */
   public async uploadToGcs(
     storageClient: Storage,
     bucketName: string,
