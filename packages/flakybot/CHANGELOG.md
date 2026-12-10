@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.4](https://github.com/googleapis/repo-automation-bots/compare/flakybot-v1.4.3...flakybot-v1.4.4) (2026-12-10)
+
+
+### Performance Improvements
+
+* Batch String.fr… ([19fcec4](https://github.com/googleapis/repo-automation-bots/commit/19fcec4cb7c25858647b954a040e624d4d62b7f9))
+
 ## [1.4.3](https://github.com/googleapis/repo-automation-bots/compare/flakybot-v1.4.2...flakybot-v1.4.3) (2026-12-04)
 
 

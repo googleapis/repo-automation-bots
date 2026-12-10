@@ -1,6 +1,6 @@
 {
   "name": "@google-automations/bot-config-utils",
-  "version": "9.1.3",
+  "version": "9.1.4",
   "description": "Utilities for github bot config",
   "scripts": {
     "compile": "tsc -p .",
