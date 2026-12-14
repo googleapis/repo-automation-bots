@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.4](https://github.com/googleapis/repo-automation-bots/compare/label-utils-v6.2.3...label-utils-v6.2.4) (2026-12-10)
+
+
+### Performance Improvements
+
+* Batch String.fr… ([19fcec4](https://github.com/googleapis/repo-automation-bots/commit/19fcec4cb7c25858647b954a040e624d4d62b7f9))
+
 ## [6.2.3](https://github.com/googleapis/repo-automation-bots/compare/label-utils-v6.2.2...label-utils-v6.2.3) (2026-12-04)
 
 

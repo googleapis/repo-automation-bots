@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.4](https://github.com/googleapis/repo-automation-bots/compare/issue-utils-v5.2.3...issue-utils-v5.2.4) (2026-12-10)
+
+
+### Performance Improvements
+
+* Batch String.fr… ([19fcec4](https://github.com/googleapis/repo-automation-bots/commit/19fcec4cb7c25858647b954a040e624d4d62b7f9))
+
 ## [5.2.3](https://github.com/googleapis/repo-automation-bots/compare/issue-utils-v5.2.2...issue-utils-v5.2.3) (2026-12-04)
 
 

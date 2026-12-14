@@ -87,6 +87,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 
 
+## [17.2.5](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.4...gcf-utils-v17.2.5) (2026-12-10)
+
+
+### Performance Improvements
+
+* Batch String.fr… ([19fcec4](https://github.com/googleapis/repo-automation-bots/commit/19fcec4cb7c25858647b954a040e624d4d62b7f9))
+
 ## [17.2.4](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.3...gcf-utils-v17.2.4) (2026-12-04)
 
 
