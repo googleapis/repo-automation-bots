@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.4](https://github.com/googleapis/repo-automation-bots/compare/mono-repo-publish-v1.8.3...mono-repo-publish-v1.8.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update semver to 7.8.6 and 5.7.3 ([#6458](https://github.com/googleapis/repo-automation-bots/issues/6458)) ([a389328](https://github.com/googleapis/repo-automation-bots/commit/a389328dd6c6c4494f64eab2b5de83383eaacdd7))
+
 ## [1.8.3](https://github.com/googleapis/repo-automation-bots/compare/mono-repo-publish-v1.8.2...mono-repo-publish-v1.8.3) (2026-12-04)
 
 
