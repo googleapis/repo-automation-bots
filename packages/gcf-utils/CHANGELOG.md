@@ -87,6 +87,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 
 
+## [17.2.6](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.5...gcf-utils-v17.2.6) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update semver to 7.8.6 and 5.7.3 ([#6458](https://github.com/googleapis/repo-automation-bots/issues/6458)) ([a389328](https://github.com/googleapis/repo-automation-bots/commit/a389328dd6c6c4494f64eab2b5de83383eaacdd7))
+
 ## [17.2.5](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.4...gcf-utils-v17.2.5) (2026-12-10)
 
 
