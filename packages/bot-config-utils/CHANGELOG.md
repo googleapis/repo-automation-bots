@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.5](https://github.com/googleapis/repo-automation-bots/compare/bot-config-utils-v9.1.4...bot-config-utils-v9.1.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update semver to 7.8.6 and 5.7.3 ([#6458](https://github.com/googleapis/repo-automation-bots/issues/6458)) ([a389328](https://github.com/googleapis/repo-automation-bots/commit/a389328dd6c6c4494f64eab2b5de83383eaacdd7))
+
 ## [9.1.4](https://github.com/googleapis/repo-automation-bots/compare/bot-config-utils-v9.1.3...bot-config-utils-v9.1.4) (2026-12-10)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.5](https://github.com/googleapis/repo-automation-bots/compare/issue-utils-v5.2.4...issue-utils-v5.2.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update semver to 7.8.6 and 5.7.3 ([#6458](https://github.com/googleapis/repo-automation-bots/issues/6458)) ([a389328](https://github.com/googleapis/repo-automation-bots/commit/a389328dd6c6c4494f64eab2b5de83383eaacdd7))
+
 ## [5.2.4](https://github.com/googleapis/repo-automation-bots/compare/issue-utils-v5.2.3...issue-utils-v5.2.4) (2026-12-10)
 
 
