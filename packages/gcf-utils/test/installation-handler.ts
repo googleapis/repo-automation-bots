@@ -114,6 +114,20 @@ describe('InstallationHandler', () => {
       }
       scope.done();
     });
+    it('throws on HTTP 403 IP allow list error', async () => {
+      const scope = nock('https://api.github.com')
+        .get('/app/installations/1')
+        .reply(403, {
+          message:
+            'Although you appear to have the correct authorization credentials, the `secret-org` organization has an IP allow list enabled, and your IP address is not permitted to access this resource.',
+        });
+      const installationHandler = new InstallationHandler();
+      await assert.rejects(
+        () => installationHandler.organizationForInstallation(1),
+        {status: 403}
+      );
+      scope.done();
+    });
   });
   describe('isOrganizationAllowed', () => {
     it('allows organization if no allowlist set', async () => {
@@ -182,6 +196,108 @@ describe('InstallationHandler', () => {
       for (const call of infoSpy.getCalls()) {
         assert.ok(!JSON.stringify(call.args).includes('some-organization'));
       }
+    });
+    it('blocks organization on HTTP 403 IP allow list error without logging organization name', async () => {
+      const scope = nock('https://api.github.com')
+        .get('/app/installations/1234')
+        .reply(403, {
+          message:
+            'Although you appear to have the correct authorization credentials, the `secret-org` organization has an IP allow list enabled, and your IP address is not permitted to access this resource.',
+          documentation_url:
+            'https://docs.github.com/rest/apps/apps#get-an-installation-for-the-authenticated-app',
+        });
+      const installationHandler = new InstallationHandler({
+        organizationAllowlist: new Set(['allowed-organization']),
+      });
+      const warnSpy = sandbox.spy(gcfUtilsModule.logger, 'warn');
+      const infoSpy = sandbox.spy(gcfUtilsModule.logger, 'info');
+      const errorSpy = sandbox.spy(gcfUtilsModule.logger, 'error');
+
+      assert.strictEqual(
+        await installationHandler.isOrganizationAllowed(1234),
+        false
+      );
+      sinon.assert.calledOnce(warnSpy);
+      sinon.assert.calledWith(warnSpy, sinon.match('installation 1234'));
+      sinon.assert.notCalled(errorSpy);
+      for (const spy of [warnSpy, infoSpy, errorSpy]) {
+        for (const call of spy.getCalls()) {
+          assert.ok(!JSON.stringify(call.args).includes('secret-org'));
+        }
+      }
+      scope.done();
+    });
+    it('blocks organization on HTTP 403 enterprise IP allow list error without logging enterprise name', async () => {
+      const scope = nock('https://api.github.com')
+        .get('/app/installations/1234')
+        .reply(403, {
+          message:
+            'Although you appear to have the correct authorization credentials, the `secret-enterprise` enterprise has an IP allow list enabled, and your IP address is not permitted to access this resource.',
+        });
+      const installationHandler = new InstallationHandler({
+        organizationAllowlist: new Set(['allowed-organization']),
+      });
+      const warnSpy = sandbox.spy(gcfUtilsModule.logger, 'warn');
+
+      assert.strictEqual(
+        await installationHandler.isOrganizationAllowed(1234),
+        false
+      );
+      sinon.assert.calledOnce(warnSpy);
+      sinon.assert.calledWith(warnSpy, sinon.match('installation 1234'));
+      for (const call of warnSpy.getCalls()) {
+        assert.ok(!JSON.stringify(call.args).includes('secret-enterprise'));
+      }
+      scope.done();
+    });
+    it('blocks organization on HTTP 403 IP allow list error when only blocklist is set', async () => {
+      const scope = nock('https://api.github.com')
+        .get('/app/installations/1234')
+        .reply(403, {
+          message:
+            'Although you appear to have the correct authorization credentials, the `secret-org` organization has an IP allow list enabled, and your IP address is not permitted to access this resource.',
+        });
+      const installationHandler = new InstallationHandler({
+        organizationBlocklist: new Set(['blocked-organization']),
+      });
+
+      assert.strictEqual(
+        await installationHandler.isOrganizationAllowed(1234),
+        false
+      );
+      scope.done();
+    });
+    it('rethrows non-IP-allow-list HTTP 403 errors', async () => {
+      const scope = nock('https://api.github.com')
+        .get('/app/installations/1234')
+        .reply(403, {
+          message: 'API rate limit exceeded for installation',
+        });
+      const installationHandler = new InstallationHandler({
+        organizationAllowlist: new Set(['allowed-organization']),
+      });
+
+      await assert.rejects(
+        () => installationHandler.isOrganizationAllowed(1234),
+        {status: 403}
+      );
+      scope.done();
+    });
+    it('rethrows non-403 errors even if message mentions IP allow list', async () => {
+      const scope = nock('https://api.github.com')
+        .get('/app/installations/1234')
+        .reply(500, {
+          message: 'IP allow list enabled',
+        });
+      const installationHandler = new InstallationHandler({
+        organizationAllowlist: new Set(['allowed-organization']),
+      });
+
+      await assert.rejects(
+        () => installationHandler.isOrganizationAllowed(1234),
+        {status: 500}
+      );
+      scope.done();
     });
   });
 });

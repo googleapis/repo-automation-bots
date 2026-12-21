@@ -2410,6 +2410,140 @@ describe('GCFBootstrapper', () => {
         );
         sinon.assert.calledWith(orgaizationStub, 1234);
       });
+
+      it('skips queueing and returns 200 on IP allow list 403 without logging org name', async () => {
+        restoreEnv = mockedEnv({
+          ALLOWLISTED_ORGANIZATIONS: 'org1,org2',
+        });
+        const bootstrapper = new GCFBootstrapper({
+          projectId: 'my-project',
+          functionName: 'my-function-name',
+          location: 'my-location',
+          taskTargetEnvironment: 'run',
+          taskTargetName: 'my-function-name-backend',
+        });
+        sandbox.stub(bootstrapper, 'getProbotConfig').resolves({
+          appId: 1234,
+          secret: 'foo',
+          privateKey: 'cert',
+        });
+        const organizationStub = sandbox
+          .stub(bootstrapper.installationHandler, 'organizationForInstallation')
+          .rejects(
+            new RequestError(
+              'Although you appear to have the correct authorization credentials, the `secret-org` organization has an IP allow list enabled, and your IP address is not permitted to access this resource.',
+              403,
+              {
+                request: {
+                  method: 'GET',
+                  url: 'https://api.github.com/app/installations/1234',
+                  headers: {},
+                },
+              }
+            )
+          );
+        const warnSpy = sandbox.spy(logger, 'warn');
+        const errorSpy = sandbox.spy(logger, 'error');
+        const handler = bootstrapper.gcf(async () => {});
+        const req = Object.create(
+          Object.getPrototypeOf(express.request),
+          Object.getOwnPropertyDescriptors(express.request)
+        );
+        req.body = {
+          installation: {id: 1234},
+          sender: {login: 'non-allowlisted-user'},
+          repository: {
+            name: 'private-repo',
+            owner: {login: 'secret-org', type: 'Organization'},
+          },
+        };
+        req.headers = {};
+        req.headers['x-github-event'] = 'issues';
+        req.headers['x-github-delivery'] = '123';
+
+        const response = Object.create(
+          Object.getPrototypeOf(express.response),
+          Object.getOwnPropertyDescriptors(express.response)
+        );
+        const sendStub = sandbox.stub(response, 'send');
+        const enqueueTaskStub = sandbox
+          .stub(bootstrapper, 'enqueueTask')
+          .resolves();
+        await handler(req, response);
+        sinon.assert.notCalled(enqueueTaskStub);
+        sinon.assert.notCalled(errorSpy);
+        sinon.assert.calledWith(
+          sendStub,
+          sinon.match({
+            statusCode: 200,
+          })
+        );
+        assert.strictEqual(response.statusCode, 200);
+        sinon.assert.calledWith(organizationStub, 1234);
+        assert.deepStrictEqual(logger.getBindings(), {});
+        sinon.assert.called(warnSpy);
+        for (const call of warnSpy.getCalls()) {
+          assert.ok(!JSON.stringify(call.args).includes('secret-org'));
+        }
+      });
+
+      it('returns 500 on non-IP-allow-list 403 during allowlist lookup', async () => {
+        restoreEnv = mockedEnv({
+          ALLOWLISTED_ORGANIZATIONS: 'org1,org2',
+        });
+        const bootstrapper = new GCFBootstrapper({
+          projectId: 'my-project',
+          functionName: 'my-function-name',
+          location: 'my-location',
+          taskTargetEnvironment: 'run',
+          taskTargetName: 'my-function-name-backend',
+        });
+        sandbox.stub(bootstrapper, 'getProbotConfig').resolves({
+          appId: 1234,
+          secret: 'foo',
+          privateKey: 'cert',
+        });
+        sandbox
+          .stub(bootstrapper.installationHandler, 'organizationForInstallation')
+          .rejects(
+            new RequestError('API rate limit exceeded', 403, {
+              request: {
+                method: 'GET',
+                url: 'https://api.github.com/app/installations/1234',
+                headers: {},
+              },
+            })
+          );
+        const handler = bootstrapper.gcf(async () => {});
+        const req = Object.create(
+          Object.getPrototypeOf(express.request),
+          Object.getOwnPropertyDescriptors(express.request)
+        );
+        req.body = {
+          installation: {id: 1234},
+        };
+        req.headers = {};
+        req.headers['x-github-event'] = 'issues';
+        req.headers['x-github-delivery'] = '123';
+
+        const response = Object.create(
+          Object.getPrototypeOf(express.response),
+          Object.getOwnPropertyDescriptors(express.response)
+        );
+        const sendStub = sandbox.stub(response, 'send');
+        const enqueueTaskStub = sandbox
+          .stub(bootstrapper, 'enqueueTask')
+          .resolves();
+        await handler(req, response);
+        sinon.assert.notCalled(enqueueTaskStub);
+        sinon.assert.calledWith(
+          sendStub,
+          sinon.match({
+            statusCode: 500,
+          })
+        );
+        assert.strictEqual(response.statusCode, 500);
+      });
     });
   });
 });
