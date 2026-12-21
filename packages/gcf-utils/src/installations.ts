@@ -119,6 +119,22 @@ export function parseInstallationId(body: BaseWebhook): number | undefined {
   return body.installation?.id;
 }
 
+const IP_ALLOW_LIST_ERROR_PATTERN = /ip allow list enabled/i;
+
+function isIpAllowListError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) {
+    return false;
+  }
+  const status = (err as {status?: unknown}).status;
+  if (status !== 403) {
+    return false;
+  }
+  const message = (err as {message?: unknown}).message;
+  return (
+    typeof message === 'string' && IP_ALLOW_LIST_ERROR_PATTERN.test(message)
+  );
+}
+
 export interface InstallationHandlerOptions {
   organizationAllowlist?: Set<string>;
   organizationBlocklist?: Set<string>;
@@ -149,10 +165,21 @@ export class InstallationHandler {
     }
 
     // Lookup organization name by installationId
-    const organization = await this.organizationForInstallation(
-      installationId,
-      logger
-    );
+    let organization: string | undefined;
+    try {
+      organization = await this.organizationForInstallation(
+        installationId,
+        logger
+      );
+    } catch (err) {
+      if (isIpAllowListError(err)) {
+        logger.warn(
+          `Discarding this request for installation ${installationId} because GitHub blocked access due to an IP allow list`
+        );
+        return false;
+      }
+      throw err;
+    }
     if (!organization) {
       // In the rare case we cannot determine the organization, allow the request and warn.
       logger.warn(
