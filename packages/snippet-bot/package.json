@@ -37,7 +37,7 @@
     "follow-redirects": "^1.16.2",
     "gcf-utils": "^17.2.1",
     "js-yaml": "^4.3.2",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.31",
     "parse-diff": "^0.11.0",
     "tar": "^8.2.3",
     "tmp-promise": "^3.0.3"
@@ -82,7 +82,7 @@
     "fast-uri": "^3.1.9",
     "debug": "^4.3.4",
     "diff": "^8.0.4",
-    "@grpc/grpc-js": "^1.14.5",
+    "@grpc/grpc-js": "^1.14.7",
     "@opentelemetry/instrumentation-tedious": "0.40.0",
     "@opentelemetry/instrumentation-pg": "0.73.0",
     "@opentelemetry/instrumentation-mysql2": "0.67.0",
