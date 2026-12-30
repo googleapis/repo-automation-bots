@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.4](https://github.com/googleapis/repo-automation-bots/compare/git-file-utils-v3.2.3...git-file-utils-v3.2.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update minimatch to ^11.0.31 ([#6466](https://github.com/googleapis/repo-automation-bots/issues/6466)) ([fbb4634](https://github.com/googleapis/repo-automation-bots/commit/fbb46349aa7005b792c0e5531b0333df9d6df3c3))
+
 ## [3.2.3](https://github.com/googleapis/repo-automation-bots/compare/git-file-utils-v3.2.2...git-file-utils-v3.2.3) (2026-12-04)
 
 
