@@ -24,8 +24,8 @@
     "compile": "tsc -p .",
     "pretest": "npm run compile",
     "test": "cross-env LOG_LEVEL=fatal c8 mocha --exit build/test",
-    "fix": "npm i; gts fix",
-    "lint": "npm i; gts check"
+    "fix": "npm i; cross-env DISABLE_V8_COMPILE_CACHE=1 gts fix",
+    "lint": "npm i; cross-env DISABLE_V8_COMPILE_CACHE=1 gts check"
   },
   "dependencies": {
     "@google-cloud/cloudbuild": "^4.0.0",
@@ -65,7 +65,7 @@
     "brace-expansion": "^5.0.11",
     "fast-uri": "^3.1.9",
     "@grpc/grpc-js": "^1.14.5",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.31",
     "test-exclude": {
       "glob": "^14.0.6"
     }
