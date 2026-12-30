@@ -87,6 +87,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 
 
+## [17.2.6](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.5...gcf-utils-v17.2.6) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update minimatch to ^11.0.31 ([#6466](https://github.com/googleapis/repo-automation-bots/issues/6466)) ([fbb4634](https://github.com/googleapis/repo-automation-bots/commit/fbb46349aa7005b792c0e5531b0333df9d6df3c3))
+* **deps:** update semver to 7.8.6 and 5.7.3 ([#6458](https://github.com/googleapis/repo-automation-bots/issues/6458)) ([a389328](https://github.com/googleapis/repo-automation-bots/commit/a389328dd6c6c4494f64eab2b5de83383eaacdd7))
+* **gcf-utils:** ignore requests blocked by GitHub IP allow lists ([#6461](https://github.com/googleapis/repo-automation-bots/issues/6461)) ([5f28034](https://github.com/googleapis/repo-automation-bots/commit/5f2803413ab6906f90959c87dc9ed798df2e8d6d)), refs [#4538](https://github.com/googleapis/repo-automation-bots/issues/4538)
+
 ## [17.2.5](https://github.com/googleapis/repo-automation-bots/compare/gcf-utils-v17.2.4...gcf-utils-v17.2.5) (2026-12-10)
 
 

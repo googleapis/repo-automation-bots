@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.2.5](https://github.com/googleapis/repo-automation-bots/compare/datastore-lock-v7.2.4...datastore-lock-v7.2.5) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update minimatch to ^11.0.31 ([#6466](https://github.com/googleapis/repo-automation-bots/issues/6466)) ([fbb4634](https://github.com/googleapis/repo-automation-bots/commit/fbb46349aa7005b792c0e5531b0333df9d6df3c3))
+* **deps:** update semver to 7.8.6 and 5.7.3 ([#6458](https://github.com/googleapis/repo-automation-bots/issues/6458)) ([a389328](https://github.com/googleapis/repo-automation-bots/commit/a389328dd6c6c4494f64eab2b5de83383eaacdd7))
+
 ## [7.2.4](https://github.com/googleapis/repo-automation-bots/compare/datastore-lock-v7.2.3...datastore-lock-v7.2.4) (2026-12-10)
 
 

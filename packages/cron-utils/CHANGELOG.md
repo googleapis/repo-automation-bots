@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.5](https://github.com/googleapis/repo-automation-bots/compare/cron-utils-v5.1.4...cron-utils-v5.1.5) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update minimatch to ^11.0.31 ([#6466](https://github.com/googleapis/repo-automation-bots/issues/6466)) ([fbb4634](https://github.com/googleapis/repo-automation-bots/commit/fbb46349aa7005b792c0e5531b0333df9d6df3c3))
+
 ## [5.1.4](https://github.com/googleapis/repo-automation-bots/compare/cron-utils-v5.1.3...cron-utils-v5.1.4) (2026-12-10)
 
 
