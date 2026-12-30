@@ -21,8 +21,8 @@
     "compile": "tsc -p .",
     "pretest": "npm run compile",
     "test": "cross-env LOG_LEVEL=fatal c8 mocha --exit build/test",
-    "fix": "npm i; gts fix",
-    "lint": "npm i; gts check"
+    "fix": "npm i; cross-env DISABLE_V8_COMPILE_CACHE=1 gts fix",
+    "lint": "npm i; cross-env DISABLE_V8_COMPILE_CACHE=1 gts check"
   },
   "dependencies": {
     "@google-automations/git-file-utils": "^3.0.0",
@@ -83,7 +83,7 @@
     "@opentelemetry/instrumentation-knex": "0.65.0",
     "@opentelemetry/instrumentation-mysql": "0.67.0",
     "@opentelemetry/instrumentation-mongoose": "0.67.0",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.31",
     "test-exclude": {
       "glob": "^14.0.6"
     }
